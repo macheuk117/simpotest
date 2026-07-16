@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多項式魔法無限對決 RPG 2.1</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #1e1b4b;
+            --light: #f3f4f6;
+            --gold: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, "Microsoft JhengHei";
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            background: rgba(30, 41, 59, 0.95);
+            border: 3px solid var(--primary);
+            border-radius: 24px;
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.4);
+            width: 100%;
+            max-width: 600px;
+            padding: 25px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        h1 {
+            color: #c084fc;
+            margin: 0 0 5px 0;
+            font-size: 26px;
+            text-shadow: 0 0 10px rgba(192, 132, 252, 0.5);
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 20px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        /* 登入畫面 */
+        #login-screen {
+            text-align: center;
+            padding: 20px 10px;
+        }
+
+        .input-group {
+            margin: 20px 0;
+        }
+
+        .input-group input {
+            background: #1e293b;
+            border: 2px solid var(--primary);
+            color: white;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 10px;
+            outline: none;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+        }
+
+        /* 玩家屬性欄 */
+        .status-panel {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 1px dashed #475569;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .gold-text { color: var(--gold); font-weight: bold; }
+        .exp-text { color: #38bdf8; font-weight: bold; }
+
+        /* 模式與商店切換 */
+        .nav-container {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: bold;
+            border: 2px solid var(--primary);
+            background: transparent;
+            color: #c084fc;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active, .mode-btn:hover {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.4);
+        }
+
+        .shop-btn {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .shop-btn.active, .shop-btn:hover {
+            background: var(--gold);
+            color: #1e1b4b;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+        }
+
+        /* 戰鬥舞台 */
+        .battle-stage {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 16px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border: 1px solid #334155;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fighter {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 42%;
+            position: relative;
+        }
+
+        .avatar {
+            font-size: 50px;
+            margin-bottom: 5px;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+            user-select: none;
+        }
+
+        .hp-text {
+            font-size: 11px;
+            margin-top: 3px;
+            color: #cbd5e1;
+        }
+
+        .hp-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #475569;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+
+        .hp-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--success);
+            transition: width 0.4s ease-out, background-color 0.3s;
+        }
+
+        .damage-popup {
+            position: absolute;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--danger);
+            text-shadow: 0 0 8px black;
+            animation: floatUp 0.8s ease-out forwards;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-40px) scale(1.3); opacity: 0; }
+        }
+
+        .shake { animation: shake 0.4s ease-in-out; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .blink { animation: blink 0.15s ease-in-out 3; }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; filter: brightness(2) drop-shadow(0 0 15px red); }
+        }
+
+        /* 題目與選項 */
+        .question-box {
+            background: rgba(30, 41, 59, 0.5);
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .question-title {
+            font-size: 11px;
+            color: #a78bfa;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0;
+            color: #fff;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (min-width: 480px) {
+            .options-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .option-btn {
+            background: #1e293b;
+            border: 2px solid #475569;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #f1f5f9;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background-color: #2d1b4e;
+            transform: translateY(-2px);
+        }
+
+        /* 商店介面 */
+        #shop-panel {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .shop-title {
+            color: var(--gold);
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1e293b;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #334155;
+            font-size: 13px;
+        }
+
+        .shop-item-info b { color: #f8fafc; }
+        .shop-item-info span { color: #94a3b8; font-size: 11px; display: block; }
+
+        .buy-btn {
+            background: var(--gold);
+            color: #1e1b4b;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .buy-btn:hover:not(:disabled) { background: #fbbf24; }
+        .buy-btn:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+
+        /* 反饋與結算 */
+        .feedback-box {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #475569;
+            text-align: left;
+        }
+
+        .feedback-box.correct { border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .feedback-box.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .battle-log { font-size: 12px; color: #94a3b8; max-width: 65%; }
+
+        .action-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .result-screen {
+            display: none;
+            text-align: center;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-container">
+    
+    <div id="login-screen">
+        <h1>⚔️ 多項式魔法 RPG 2.1 ⚔️</h1>
+        <div class="subtitle">輸入你的專屬學號，開啟奇幻代數冒險！</div>
+        <div class="input-group">
+            <input type="text" id="student-id-input" placeholder="請輸入學生編號 (如: S12345)" />
+        </div>
+        <button class="action-btn" onclick="loginAndStart()">登入並加載進度 🚀</button>
+    </div>
+
+    <div id="main-game" style="display: none;">
+        
+        <div class="status-panel">
+            <div class="status-item">👤 ID: <span id="display-id" style="font-weight:bold; color:#a78bfa;">-</span></div>
+            <div class="status-item">⭐ 等級: <span id="display-level" style="font-weight:bold;">1</span></div>
+            <div class="status-item">✨ 經驗: <span id="display-exp" class="exp-text">0 / 100</span></div>
+            <div class="status-item">💰 金幣: <span id="display-gold" class="gold-text">0</span></div>
+            <div class="status-item" style="width: 100%; border-top: 1px dashed #334155; padding-top: 5px; margin-top: 5px;">
+                ⚔️ 武器強度: <span id="display-weapon" style="color:#60a5fa; margin-right: 15px;">魔導士法杖 (+0)</span>
+                🛡️ 防具強度: <span id="display-armor" style="color:#34d399;">守護者法袍 (+0)</span>
+            </div>
+        </div>
+
+        <div class="nav-container">
+            <button class="mode-btn active" id="mode-addsub" onclick="switchMode('addsub')">同類項加減法</button>
+            <button class="mode-btn" id="mode-dist" onclick="switchMode('distributive')">乘法分配律</button>
+            <button class="mode-btn" id="mode-foil" onclick="switchMode('foil')">雙項式乘法 (FOIL)</button>
+            <button class="mode-btn shop-btn" id="shop-toggle" onclick="toggleShop()">🛒 魔法商店</button>
+        </div>
+
+        <div id="shop-panel">
+            <div class="shop-title">
+                <span>🏪 奇幻魔法商店</span>
+                <span style="font-size:12px; color:#cbd5e1;">裝備最高可強化至 +5</span>
+            </div>
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <b>🪄 強化：魔導士法杖 (<span id="shop-weapon-level">+0</span>)</b>
+                    <span>升級效果：基礎法術傷害 +3 點</span>
+                </div>
+                <button class="buy-btn" id="btn-upgrade-weapon" onclick="upgradeEquipment('weapon')">30 金幣</button>
+            </div>
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <b>🛡️ 強化：守護者法袍 (<span id="shop-armor-level">+0</span>)</b>
+                    <span>升級效果：最大生命上限 +10 HP</span>
+                </div>
+                <button class="buy-btn" id="btn-upgrade-armor" onclick="upgradeEquipment('armor')">30 金幣</button>
+            </div>
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <b>🧪 生命泉水藥水</b>
+                    <span>立即恢復 50 點生命值</span>
+                </div>
+                <button class="buy-btn" onclick="buyPotion(50, 25)">25 金幣</button>
+            </div>
+        </div>
+
+        <div id="battle-area">
+            <div class="battle-stage">
+                <div class="fighter" id="player-fighter">
+                    <div class="avatar">🧙‍♂️</div>
+                    <div class="fighter-name" style="color: #60a5fa;">你</div>
+                    <div class="hp-bar-container">
+                        <div class="hp-bar" id="player-hp"></div>
+                    </div>
+                    <div class="hp-text" id="player-hp-val">100 / 100 HP</div>
+                    <div id="player-fighter-effect"></div>
+                </div>
+
+                <div class="vs-sign">VS</div>
+
+                <div class="fighter" id="enemy-fighter">
+                    <div class="avatar" id="enemy-avatar">👾</div>
+                    <div class="fighter-name" id="enemy-name" style="color: #fb923c;">同類項史萊姆</div>
+                    <div class="hp-bar-container">
+                        <div class="hp-bar" id="enemy-hp"></div>
+                    </div>
+                    <div class="hp-text" id="enemy-hp-val">100 / 100 HP</div>
+                    <div id="enemy-fighter-effect"></div>
+                </div>
+            </div>
+
+            <div class="question-box">
+                <div class="question-title" id="q-number">回合 1</div>
+                <p class="question-text" id="q-text">加載魔法中...</p>
+            </div>
+
+            <div class="options-grid" id="options-container"></div>
+
+            <div class="feedback-box" id="feedback-box">
+                <div class="feedback-title" id="feedback-title"></div>
+                <div class="explanation" id="explanation-text"></div>
+            </div>
+
+            <div class="footer">
+                <div class="battle-log" id="battle-log">選擇正確答案對怪物造成高額法術傷害！</div>
+                <button class="action-btn" id="next-btn" onclick="nextQuestion()" style="display: none;">下一回合 ➡️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+        <div class="result-emoji" id="result-emoji">🏆</div>
+        <h2 id="result-title" style="font-size: 28px; margin-bottom: 10px;">戰役結束！</h2>
+        <p style="font-size: 16px; margin-bottom: 25px; line-height:1.6;" id="result-desc"></p>
+        <button class="action-btn" onclick="restartGame()">整備重賽 🔄</button>
+    </div>
+</div>
+
+<script>
+    // 建立 AudioContext 音效系統
+    let audioCtx;
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+    
+    function playSound(type) {
+        initAudio();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'hit') { 
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.15);
+            gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'hurt') { 
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, now);
+            osc.frequency.linearRampToValueAtTime(80, now + 0.25);
+            gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'correct') { 
+            osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); 
+            osc.frequency.setValueAtTime(659.25, now + 0.08); osc.frequency.setValueAtTime(783.99, now + 0.16); 
+            gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'levelup') {
+            osc.type = 'sine';
+            const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 1046.50];
+            notes.forEach((freq, idx) => {
+                const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.frequency.setValueAtTime(freq, now + idx * 0.08);
+                g.gain.setValueAtTime(0.15, now + idx * 0.08);
+                g.gain.linearRampToValueAtTime(0.01, now + idx * 0.08 + 0.4);
+                o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.4);
+            });
+        }
+    }
+
+    // 不同怪物的數值 (難度設定)
+    const enemyConfig = {
+        addsub: { name: "同類項史萊姆", avatar: "👾", maxHp: 100, dmg: 20, expYield: 40, goldYield: 30 },
+        distributive: { name: "分配律炎魔", avatar: "👹", maxHp: 150, dmg: 25, expYield: 60, goldYield: 50 },
+        foil: { name: "雙項式奇美拉", avatar: "🦁", maxHp: 250, dmg: 35, expYield: 110, goldYield: 90 }
+    };
+
+    // 學生玩家狀態結構 (支持 0 ~ 5 級強化)
+    let playerState = {
+        studentId: "",
+        level: 1,
+        exp: 0,
+        gold: 0,
+        maxHp: 100,
+        currentHp: 100,
+        baseDmg: 25,
+        weapon: "魔導士法杖",
+        weaponLevel: 0,  // 強化等級 0 ~ 5
+        armor: "守護者法袍",
+        armorLevel: 0    // 強化等級 0 ~ 5
+    };
+
+    const MAX_UPGRADE = 5;
+    const WEAPON_UPGRADE_VAL = 3;  // 每次強化 +3 點傷害
+    const ARMOR_UPGRADE_VAL = 10;  // 每次強化 +10 HP 上限
+
+    let currentMode = 'addsub';
+    let roundIndex = 1;
+    let enemyHP = 100;
+    let answered = false;
+    let currentQuestionData = {};
+
+    // 1. 學生登入並讀取存檔
+    function loginAndStart() {
+        const idInput = document.getElementById('student-id-input').value.trim().toUpperCase();
+        if (!idInput) {
+            alert('請輸入有效的學生編號，以便為您存檔！');
+            return;
+        }
+
+        initAudio(); // 啟動音效
+        playerState.studentId = idInput;
+        
+        // 從 LocalStorage 載入資料
+        const savedData = localStorage.getItem('magic_rpg_' + idInput);
+        if (savedData) {
+            playerState = JSON.parse(savedData);
+            // 兼容舊版本欄位，確保資料結構正常
+            if (playerState.weaponLevel === undefined) playerState.weaponLevel = 0;
+            if (playerState.armorLevel === undefined) playerState.armorLevel = 0;
+            if (playerState.weapon === "新手木杖") playerState.weapon = "魔導士法杖";
+            if (playerState.armor === "學徒布衣") playerState.armor = "守護者法袍";
+
+            if(playerState.currentHp <= 0) playerState.currentHp = playerState.maxHp;
+        } else {
+            // 新學生初始化
+            playerState = {
+                studentId: idInput,
+                level: 1,
+                exp: 0,
+                gold: 0,
+                maxHp: 100,
+                currentHp: 100,
+                baseDmg: 25,
+                weapon: "魔導士法杖",
+                weaponLevel: 0,
+                armor: "守護者法袍",
+                armorLevel: 0
+            };
+            saveProgress();
+        }
+
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-game').style.display = 'block';
+        updateUI();
+        initGame();
+    }
+
+    function saveProgress() {
+        if(playerState.studentId) {
+            localStorage.setItem('magic_rpg_' + playerState.studentId, JSON.stringify(playerState));
+        }
+    }
+
+    // 計算升級所需金幣（等級越高越貴）
+    function getUpgradeCost(level) {
+        return 30 + level * 15; // +0->+1: 30金, +1->+2: 45金, +2->+3: 60金, +3->+4: 75金, +4->+5: 90金
+    }
+
+    function updateUI() {
+        document.getElementById('display-id').innerText = playerState.studentId;
+        document.getElementById('display-level').innerText = playerState.level;
+        document.getElementById('display-exp').innerText = `${playerState.exp} / ${playerState.level * 100}`;
+        document.getElementById('display-gold').innerText = playerState.gold;
+        
+        const wBonus = playerState.weaponLevel * WEAPON_UPGRADE_VAL;
+        const aBonus = playerState.armorLevel * ARMOR_UPGRADE_VAL;
+        document.getElementById('display-weapon').innerText = `${playerState.weapon} (+${playerState.weaponLevel}) [傷 +${wBonus}]`;
+        document.getElementById('display-armor').innerText = `${playerState.armor} (+${playerState.armorLevel}) [血 +${aBonus}]`;
+
+        // 商店內武器強化面板
+        document.getElementById('shop-weapon-level').innerText = `+${playerState.weaponLevel}`;
+        const wBtn = document.getElementById('btn-upgrade-weapon');
+        if (playerState.weaponLevel >= MAX_UPGRADE) {
+            wBtn.innerText = "已封頂 (MAX)";
+            wBtn.disabled = true;
+        } else {
+            const wCost = getUpgradeCost(playerState.weaponLevel);
+            wBtn.innerText = `${wCost} 金幣`;
+            wBtn.disabled = false;
+        }
+
+        // 商店內防具強化面板
+        document.getElementById('shop-armor-level').innerText = `+${playerState.armorLevel}`;
+        const aBtn = document.getElementById('btn-upgrade-armor');
+        if (playerState.armorLevel >= MAX_UPGRADE) {
+            aBtn.innerText = "已封頂 (MAX)";
+            aBtn.disabled = true;
+        } else {
+            const aCost = getUpgradeCost(playerState.armorLevel);
+            aBtn.innerText = `${aCost} 金幣`;
+            aBtn.disabled = false;
+        }
+    }
+
+    function toggleShop() {
+        const shop = document.getElementById('shop-panel');
+        const isVisible = shop.style.display === 'block';
+        shop.style.display = isVisible ? 'none' : 'block';
+        document.getElementById('shop-toggle').classList.toggle('active', !isVisible);
+    }
+
+    // 2. 漸進式裝備升級邏輯
+    function upgradeEquipment(type) {
+        if (type === 'weapon') {
+            if (playerState.weaponLevel >= MAX_UPGRADE) return;
+            const cost = getUpgradeCost(playerState.weaponLevel);
+            if (playerState.gold < cost) {
+                alert('❌ 你的金幣不足！快去挑戰化簡題目賺取金幣吧。');
+                return;
+            }
+            playerState.gold -= cost;
+            playerState.weaponLevel += 1;
+            playSound('correct');
+            alert(`🔥 強化成功！【魔導士法杖】升至 +${playerState.weaponLevel}，法術傷害增加了 3 點！`);
+        } else if (type === 'armor') {
+            if (playerState.armorLevel >= MAX_UPGRADE) return;
+            const cost = getUpgradeCost(playerState.armorLevel);
+            if (playerState.gold < cost) {
+                alert('❌ 你的金幣不足！快去挑戰化簡題目賺取金幣吧。');
+                return;
+            }
+            playerState.gold -= cost;
+            playerState.armorLevel += 1;
+            
+            // 升級防具時立即提高最大生命值上限，並等量補滿增加的生命值
+            playerState.maxHp = 100 + (playerState.level - 1) * 20 + (playerState.armorLevel * ARMOR_UPGRADE_VAL);
+            playerState.currentHp += ARMOR_UPGRADE_VAL;
+
+            playSound('correct');
+            alert(`🔥 強化成功！【守護者法袍】升至 +${playerState.armorLevel}，最大 HP 增加了 10 點！`);
+        }
+        
+        saveProgress();
+        updateUI();
+        updateHPDisplay();
+    }
+
+    function buyPotion(healAmount, cost) {
+        if (playerState.gold < cost) {
+            alert('❌ 你的金幣不足以購買生命藥水。');
+            return;
+        }
+        if (playerState.currentHp >= playerState.maxHp) {
+            alert('💖 你的血量是滿的，不需要喝藥水！');
+            return;
+        }
+        playerState.gold -= cost;
+        playerState.currentHp += healAmount;
+        if (playerState.currentHp > playerState.maxHp) playerState.currentHp = playerState.maxHp;
+        
+        saveProgress();
+        updateUI();
+        updateHPDisplay();
+        playSound('correct');
+        alert(`🧪 咕嚕咕嚕... 恢復了 ${healAmount} 點生命值！`);
+    }
+
+    // 3. 多項式動態隨機生成器
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    
+    function formatTerm(val, variable, isFirst) {
+        if (val === 0) return "";
+        let sign = val > 0 ? "+" : "-";
+        if (isFirst && val > 0) sign = "";
+        let absVal = Math.abs(val);
+        let numStr = absVal === 1 && variable !== "" ? "" : absVal;
+        return `${sign}${numStr}${variable}`;
+    }
+
+    function formatBinomial(coef, constant, varName) {
+        let part1 = (coef === 1) ? varName : (coef === -1) ? "-" + varName : coef + varName;
+        let part2 = constant > 0 ? " + " + constant : " - " + Math.abs(constant);
+        return `(${part1}${part2})`;
+    }
+
+    function formatTrinomial(cx2, cx, cc) {
+        let part1 = formatTerm(cx2, 'x²', true);
+        let part2 = formatTerm(cx, 'x', part1 === "");
+        let part3 = formatTerm(cc, '', (part1 === "" && part2 === ""));
+        return (part1 + " " + part2 + " " + part3).trim().replace(/\s+/g, ' ');
+    }
+
+    function generateRandomQuestion(mode) {
+        let qText = ""; let answerStr = ""; let explainHtml = ""; let wrongAnswers = new Set();
+
+        if (mode === 'addsub') {
+            const type = Math.random() > 0.5 ? 'xy' : 'x2x';
+            const var1 = type === 'xy' ? 'x' : 'x²'; const var2 = type === 'xy' ? 'y' : 'x';
+            let a1 = 0, a2 = 0, b1 = 0, b2 = 0;
+            while(a1 === 0) a1 = randInt(-8, 8); while(b1 === 0) b1 = randInt(-8, 8);
+            while(a2 === 0) a2 = randInt(-8, 8); while(b2 === 0) b2 = randInt(-8, 8);
+
+            const terms = [{ val: a1, v: var1 }, { val: b1, v: var2 }, { val: a2, v: var1 }, { val: b2, v: var2 }].sort(() => Math.random() - 0.5);
+            qText = "化簡：";
+            terms.forEach((t, idx) => { qText += formatTerm(t.val, t.v, idx === 0) + " "; });
+
+            const correctVar1 = a1 + a2; const correctVar2 = b1 + b2;
+            function buildAns(v1, v2) {
+                if (v1 === 0 && v2 === 0) return "0";
+                let p1 = formatTerm(v1, var1, true);
+                let p2 = formatTerm(v2, var2, p1 === "");
+                return (p1 + " " + p2).trim();
+            }
+            answerStr = buildAns(correctVar1, correctVar2);
+
+            while(wrongAnswers.size < 3) {
+                let w1 = correctVar1 + randInt(-3, 3); let w2 = correctVar2 + randInt(-3, 3);
+                let wStr = (Math.random() > 0.7) ? formatTerm(correctVar1 + correctVar2 + randInt(-2,2), var1==='x²'?'x³':var1, true) : buildAns(w1, w2);
+                if (wStr !== answerStr && wStr !== "" && wStr !== "0") wrongAnswers.add(wStr);
+            }
+            explainHtml = `<b>魔法解析：</b>合併同類項：<br>• ${var1} 項：${a1} + (${a2}) = ${correctVar1}<br>• ${var2} 項：${b1} + (${b2}) = ${correctVar2}`;
+
+        } else if (mode === 'distributive') {
+            let A = 0, B = 0, C = 0;
+            while(A === 0 || Math.abs(A) === 1) A = randInt(-5, 5);
+            while(B === 0) B = randInt(-4, 4); while(C === 0) C = randInt(-8, 8);
+
+            qText = `展開：${A}(${B === 1 ? '' : B === -1 ? '-' : B}x ${C > 0 ? "+" : "-"} ${Math.abs(C)})`;
+            const ansX = A * B; const ansConst = A * C;
+            function buildDist(vx, vc) {
+                let p1 = formatTerm(vx, 'x', true); let p2 = formatTerm(vc, '', p1 === "");
+                return (p1 + " " + p2).trim();
+            }
+            answerStr = buildDist(ansX, ansConst);
+            wrongAnswers.add(buildDist(ansX, C));
+            wrongAnswers.add(buildDist(ansX, -ansConst));
+            while(wrongAnswers.size < 3) {
+                let wStr = buildDist(ansX + randInt(-2, 2), ansConst + randInt(-4, 4));
+                if(wStr !== answerStr && wStr !== "") wrongAnswers.add(wStr);
+            }
+            explainHtml = `<b>魔法解析：</b>利用分配律展開。<br>${A} × (${B}x) = ${ansX}x<br>${A} × (${C}) = ${ansConst}`;
+
+        } else {
+            let A = 0, B = 0, C = 0, D = 0;
+            while(A === 0) A = randInt(-4, 4); while(B === 0) B = randInt(-5, 5);
+            while(C === 0) C = randInt(-4, 4); while(D === 0) D = randInt(-5, 5);
+
+            qText = `展開並化簡：${formatBinomial(A, B, 'x')}${formatBinomial(C, D, 'x')}`;
+            const ansX2 = A * C; const ansX = A * D + B * C; const ansConst = B * D;
+            answerStr = formatTrinomial(ansX2, ansX, ansConst);
+
+            wrongAnswers.add(formatTrinomial(ansX2, -(A * D + B * C), ansConst));
+            wrongAnswers.add(formatTrinomial(ansX2, A * D - B * C, ansConst));
+            wrongAnswers.add(formatTrinomial(ansX2, ansX, B + D));
+            while(wrongAnswers.size < 3) {
+                let wStr = formatTrinomial(ansX2 + randInt(-2,2), ansX + randInt(-3,3), ansConst + randInt(-3,3));
+                if(wStr !== answerStr && wStr !== "") wrongAnswers.add(wStr);
+            }
+            explainHtml = `<b>魔法解析 (FOIL 法)：</b><br>• 首項：${A}x × ${C}x = ${ansX2}x²<br>• 外+內項：(${A}x × ${D}) + (${B} × ${C}x) = ${ansX}x<br>• 末項：${B} × ${D} = ${ansConst}`;
+        }
+
+        let allOptions = Array.from(wrongAnswers); allOptions.push(answerStr);
+        allOptions.sort(() => Math.random() - 0.5);
+
+        return { q: qText, options: allOptions, correct: allOptions.indexOf(answerStr), explain: explainHtml };
+    }
+
+    // 4. 戰鬥邏輯
+    function initGame() {
+        roundIndex = 1;
+        answered = false;
+
+        const config = enemyConfig[currentMode];
+        enemyHP = config.maxHp;
+
+        document.getElementById('enemy-name').innerText = config.name;
+        document.getElementById('enemy-avatar').innerText = config.avatar;
+
+        document.getElementById('battle-area').style.display = 'block';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('feedback-box').style.display = 'none';
+        document.getElementById('battle-log').innerText = `${config.name} 擋住了去路！準備吟唱魔法。`;
+
+        updateHPDisplay();
+        loadQuestion();
+    }
+
+    function switchMode(mode) {
+        if (currentMode === mode) return;
+        currentMode = mode;
+        document.getElementById('mode-addsub').classList.toggle('active', mode === 'addsub');
+        document.getElementById('mode-dist').classList.toggle('active', mode === 'distributive');
+        document.getElementById('mode-foil').classList.toggle('active', mode === 'foil');
+        initGame();
+    }
+
+    function updateHPDisplay() {
+        // 計算防具所增加的最大生命值上限
+        playerState.maxHp = 100 + (playerState.level - 1) * 20 + (playerState.armorLevel * ARMOR_UPGRADE_VAL);
+        
+        const playerHpPct = (playerState.currentHp / playerState.maxHp) * 100;
+        const pBar = document.getElementById('player-hp');
+        pBar.style.width = Math.max(0, playerHpPct) + '%';
+        pBar.style.backgroundColor = playerHpPct <= 25 ? 'var(--danger)' : playerHpPct <= 50 ? '#fb923c' : 'var(--success)';
+        document.getElementById('player-hp-val').innerText = `${playerState.currentHp} / ${playerState.maxHp} HP`;
+
+        const config = enemyConfig[currentMode];
+        const enemyHpPct = (enemyHP / config.maxHp) * 100;
+        const eBar = document.getElementById('enemy-hp');
+        eBar.style.width = Math.max(0, enemyHpPct) + '%';
+        eBar.style.backgroundColor = enemyHpPct <= 25 ? 'var(--danger)' : enemyHpPct <= 50 ? '#fb923c' : 'var(--success)';
+        document.getElementById('enemy-hp-val').innerText = `${enemyHP} / ${config.maxHp} HP`;
+    }
+
+    function loadQuestion() {
+        answered = false;
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('feedback-box').style.display = 'none';
+        
+        currentQuestionData = generateRandomQuestion(currentMode);
+        
+        document.getElementById('q-number').innerText = `回合 ${roundIndex}`;
+        document.getElementById('q-text').innerHTML = currentQuestionData.q;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        currentQuestionData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        if (answered) return;
+        answered = true;
+        
+        const isCorrect = selectedIndex === currentQuestionData.correct;
+        const optionsButtons = document.querySelectorAll('.option-btn');
+        const config = enemyConfig[currentMode];
+        
+        optionsButtons.forEach((btn, index) => {
+            btn.disabled = true;
+            if (index === currentQuestionData.correct) {
+                btn.style.backgroundColor = '#065f46';
+                btn.style.borderColor = 'var(--success)';
+            } else if (index === selectedIndex) {
+                btn.style.backgroundColor = '#7f1d1d';
+                btn.style.borderColor = 'var(--danger)';
+            }
+        });
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const explanationText = document.getElementById('explanation-text');
+        
+        if (isCorrect) {
+            // 計算玩家法術總傷害 = 基礎傷害 (25) + 等級加成 (+4/級) + 武器強度強化 (+3/級)
+            const finalDmg = playerState.baseDmg + (playerState.level - 1) * 4 + (playerState.weaponLevel * WEAPON_UPGRADE_VAL);
+            enemyHP -= finalDmg;
+            if (enemyHP < 0) enemyHP = 0;
+            
+            updateHPDisplay();
+            triggerDamageEffect('enemy-fighter', `-${finalDmg} HP`);
+            triggerVFX('enemy-fighter', 'blink');
+            playSound('hit');
+            setTimeout(() => playSound('correct'), 150);
+
+            feedbackBox.className = 'feedback-box correct';
+            feedbackTitle.innerHTML = `<span style="color: var(--success)">🎯 完美吟唱！</span> 造成高達 ${finalDmg} 點魔法傷害！`;
+            document.getElementById('battle-log').innerText = `回答正確！成功痛擊怪物！`;
+        } else {
+            const monsterDmg = config.dmg;
+            playerState.currentHp -= monsterDmg;
+            if (playerState.currentHp < 0) playerState.currentHp = 0;
+            
+            updateHPDisplay();
+            triggerDamageEffect('player-fighter', `-${monsterDmg} HP`);
+            triggerVFX('player-fighter', 'blink');
+            triggerVFX('game-container', 'shake');
+            playSound('hurt');
+
+            feedbackBox.className = 'feedback-box wrong';
+            feedbackTitle.innerHTML = `<span style="color: var(--danger)">💥 魔法反噬！</span> 被 ${config.name} 趁隙反擊，受到 ${monsterDmg} 點傷害！`;
+            document.getElementById('battle-log').innerText = `回答錯誤！護盾崩裂，受到反擊。`;
+        }
+        
+        explanationText.innerHTML = currentQuestionData.explain;
+        feedbackBox.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'inline-block';
+        saveProgress();
+    }
+
+    function triggerDamageEffect(parentId, text) {
+        const container = document.getElementById(parentId + '-effect');
+        if (container) {
+            container.innerHTML = '';
+            const popup = document.createElement('div');
+            popup.className = 'damage-popup';
+            popup.innerText = text;
+            popup.style.top = '10px';
+            container.appendChild(popup);
+        }
+    }
+
+    function triggerVFX(id, cssClass) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.classList.remove(cssClass);
+            void el.offsetWidth; 
+            el.classList.add(cssClass);
+            setTimeout(() => el.classList.remove(cssClass), 500);
+        }
+    }
+
+    function nextQuestion() {
+        if (playerState.currentHp > 0 && enemyHP > 0) {
+            roundIndex++;
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // 5. 戰役結算
+    function showResult() {
+        document.getElementById('battle-area').style.display = 'none';
+        const resultScreen = document.getElementById('result-screen');
+        resultScreen.style.display = 'block';
+        
+        const title = document.getElementById('result-title');
+        const desc = document.getElementById('result-desc');
+        const emoji = document.getElementById('result-emoji');
+        
+        const config = enemyConfig[currentMode];
+
+        if (enemyHP === 0 && playerState.currentHp > 0) {
+            const xpGained = config.expYield;
+            const goldGained = config.goldYield;
+            
+            playerState.exp += xpGained;
+            playerState.gold += goldGained;
+
+            let levelUpMsg = "";
+            const nextLevelExp = playerState.level * 100;
+            if (playerState.exp >= nextLevelExp) {
+                playerState.exp -= nextLevelExp;
+                playerState.level += 1;
+                // 升級時基礎血量增加 20，並補滿血量
+                playerState.maxHp = 100 + (playerState.level - 1) * 20 + (playerState.armorLevel * ARMOR_UPGRADE_VAL);
+                playerState.currentHp = playerState.maxHp;
+                levelUpMsg = `<br><span style="color:#fbbf24; font-weight:bold; font-size:20px;">🎉 恭喜你等級提升至 Lv.${playerState.level}！最大 HP、攻擊力提升！並已自動恢復所有生命值！</span>`;
+                setTimeout(() => playSound('levelup'), 800);
+            }
+
+            emoji.innerText = "🏆";
+            title.innerText = "戰役完勝！";
+            title.style.color = "var(--success)";
+            desc.innerHTML = `你成功擊退了強敵 <strong>${config.name}</strong>！<br>` +
+                             `🎁 獲得戰利品：<b class="exp-text">+${xpGained} 經驗值</b>、<b class="gold-text">+${goldGained} 金幣</b>！` +
+                             `${levelUpMsg}<br><br>你的累計金幣已有：${playerState.gold}，記得打開商店強化法杖與法袍！`;
+            
+            playSound('victory');
+        } else {
+            emoji.innerText = "💀";
+            title.innerText = "魔法能量耗盡...";
+            title.style.color = "var(--danger)";
+            desc.innerHTML = `很遺憾，你的 HP 在與 <strong>${config.name}</strong> 的戰鬥中歸零了。<br>` +
+                             `別氣餒！累積金幣去商店買一瓶 <b>生命泉水藥水</b> 補滿血量，或繼續 <b>強化守護者法袍</b> 增加生命上限再戰！`;
+        }
+
+        saveProgress();
+        updateUI();
+    }
+
+    function restartGame() {
+        if(playerState.currentHp <= 0) {
+            playerState.currentHp = Math.floor(playerState.maxHp * 0.4); 
+            alert('🛠️ 牧師為你注入了基礎魔法，為你恢復了 40% 的基本生命值！');
+        }
+        saveProgress();
+        updateUI();
+        initGame();
+    }
+</script>
+
+</body>
+</html>
